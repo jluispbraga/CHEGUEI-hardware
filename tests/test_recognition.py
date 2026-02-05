@@ -241,3 +241,24 @@ class TestRecognition:
             rec.run()  # Should not raise
 
         mock_destroy.assert_called()
+
+    @patch('operations.f_recognition.cv2.destroyAllWindows')
+    @patch('operations.f_recognition.cv2.waitKey')
+    @patch('base.video.Video.split_channels')
+    @patch('operations.f_recognition.cv2.VideoCapture')
+    @patch('base.video.Faces.load_from_api')
+    def test_run_should_handle_generic_exception(
+        self, mock_load_api, mock_video_capture, mock_split, mock_wait_key, mock_destroy
+    ):
+        # Arrange - split_channels raises to trigger except Exception (line 67)
+        mock_load_api.return_value = ([np.random.rand(128).astype(np.float64)], ["Test"])
+        mock_video = MagicMock()
+        mock_video.isOpened.return_value = True
+        mock_video_capture.return_value = mock_video
+        mock_wait_key.return_value = ord('q')
+        mock_split.side_effect = RuntimeError("Camera error")
+
+        rec = Recognition()
+        rec.run()  # Should not raise, exception is caught (line 67)
+
+        mock_destroy.assert_called()

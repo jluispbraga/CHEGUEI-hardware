@@ -140,6 +140,36 @@ class TestAPIRequestCheckUserExists:
         # Assert
         assert result == {"username": "joao"}
 
+    def test_should_return_user_when_results_empty_but_data_has_id(self):
+        # Arrange - results=[] but data has id (covers line 38: data.get('id') branch)
+        api = APIRequest(endpoint="core/user/")
+        mock_response = Mock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {"results": [], "id": 5, "username": "maria"}
+        api.request = Mock()
+        api.request.get.return_value = mock_response
+
+        # Act
+        result = api.check_user_exists("maria")
+
+        # Assert
+        assert result == {"results": [], "id": 5, "username": "maria"}
+
+    def test_should_return_user_when_results_empty_username_matches_no_id(self):
+        # Arrange - results=[], no id, username matches (covers line 38-39: username branch)
+        api = APIRequest(endpoint="core/user/")
+        mock_response = Mock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {"results": [], "username": "ana"}
+        api.request = Mock()
+        api.request.get.return_value = mock_response
+
+        # Act
+        result = api.check_user_exists("ana")
+
+        # Assert
+        assert result == {"results": [], "username": "ana"}
+
     def test_should_return_none_when_request_exception(self):
         # Arrange
         api = APIRequest(endpoint="core/user/")

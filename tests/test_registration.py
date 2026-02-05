@@ -398,6 +398,51 @@ class TestRegistration:
     @patch('operations.f_registration.cv2.waitKey')
     @patch('operations.f_registration.cv2.VideoCapture')
     @patch('base.video.Faces.load_from_api')
+    def test_run_should_call_register_faces_when_s_key_pressed(
+        self, mock_load_api, mock_video_capture, mock_wait_key, mock_destroy
+    ):
+        # Arrange - first 's' then 'q' to cover line 140
+        mock_load_api.return_value = ([], [])
+        mock_video = MagicMock()
+        mock_video.isOpened.return_value = True
+        mock_video_capture.return_value = mock_video
+        mock_wait_key.side_effect = [ord('s'), ord('q')]
+
+        with patch.object(f_registration.Registration, 'split_channels'), \
+             patch.object(f_registration.Registration, 'show_video'), \
+             patch.object(f_registration.Registration, 'register_faces') as mock_register:
+            reg = f_registration.Registration()
+            reg.run()
+
+        mock_register.assert_called_once()
+        mock_destroy.assert_called()
+
+    @patch('operations.f_registration.cv2.destroyAllWindows')
+    @patch('operations.f_registration.cv2.waitKey')
+    @patch('operations.f_registration.cv2.VideoCapture')
+    @patch('base.video.Faces.load_from_api')
+    def test_run_should_handle_generic_exception(
+        self, mock_load_api, mock_video_capture, mock_wait_key, mock_destroy
+    ):
+        # Arrange - split_channels raises to trigger except Exception (lines 150-151)
+        mock_load_api.return_value = ([], [])
+        mock_video = MagicMock()
+        mock_video.isOpened.return_value = True
+        mock_video_capture.return_value = mock_video
+        mock_wait_key.return_value = ord('q')
+
+        with patch.object(f_registration.Registration, 'split_channels') as mock_split, \
+             patch.object(f_registration.Registration, 'show_video'):
+            mock_split.side_effect = RuntimeError("Camera error")
+            reg = f_registration.Registration()
+            reg.run()  # Should not raise
+
+        mock_destroy.assert_called()
+
+    @patch('operations.f_registration.cv2.destroyAllWindows')
+    @patch('operations.f_registration.cv2.waitKey')
+    @patch('operations.f_registration.cv2.VideoCapture')
+    @patch('base.video.Faces.load_from_api')
     def test_run_should_handle_keyboard_interrupt(
         self, mock_load_api, mock_video_capture, mock_wait_key, mock_destroy
     ):

@@ -151,3 +151,93 @@ class TestRecognition:
                 
                 # Should draw for both faces
                 assert mock_draw.call_count == 2
+
+    @patch('operations.f_recognition.face_recognition.face_distance')
+    def test_compare_faces_should_display_unknown_when_distances_empty(self, mock_distance):
+        # Arrange - empty distances array (lines 33-34)
+        mock_distance.return_value = np.array([])
+        
+        with patch('operations.f_recognition.Video.__init__', lambda x: None):
+            recognition = Recognition()
+            recognition.face_encodings = [np.random.rand(128).astype(np.float64)]
+            recognition.face_locations = [(10, 20, 30, 40)]
+            recognition.known_faces = [np.random.rand(128).astype(np.float64)]
+            recognition.known_names = ["João"]
+            
+            with patch.object(recognition, 'draw_boxes') as mock_draw:
+                recognition.compare_faces()
+                
+                mock_draw.assert_called_once()
+                assert "Desconhecido" in mock_draw.call_args[0][0]
+
+    @patch('operations.f_recognition.cv2.destroyAllWindows')
+    @patch('operations.f_recognition.cv2.waitKey')
+    @patch('operations.f_recognition.cv2.VideoCapture')
+    @patch('base.video.Faces.load_from_api')
+    def test_run_should_exit_on_q_key(
+        self, mock_load_api, mock_video_capture, mock_wait_key, mock_destroy
+    ):
+        # Arrange - non-empty known_faces to skip input() prompt
+        mock_load_api.return_value = ([np.random.rand(128).astype(np.float64)], ["Test"])
+        mock_video = MagicMock()
+        mock_video.isOpened.return_value = True
+        mock_video_capture.return_value = mock_video
+        mock_wait_key.return_value = ord('q')  # Exit on first iteration
+
+        # Act
+        with patch.object(Recognition, 'split_channels'), \
+             patch.object(Recognition, 'compare_faces'), \
+             patch.object(Recognition, 'show_video'):
+            rec = Recognition()
+            rec.run()
+
+        # Assert
+        mock_video.release.assert_called()
+        mock_destroy.assert_called()
+
+    @patch('operations.f_recognition.cv2.destroyAllWindows')
+    @patch('operations.f_recognition.input')
+    @patch('operations.f_recognition.cv2.waitKey')
+    @patch('operations.f_recognition.cv2.VideoCapture')
+    @patch('base.video.Faces.load_from_api')
+    def test_run_should_prompt_enter_when_no_known_faces(
+        self, mock_load_api, mock_video_capture, mock_wait_key, mock_input, mock_destroy
+    ):
+        # Arrange - no known faces loads input prompt
+        mock_load_api.return_value = ([], [])
+        mock_video = MagicMock()
+        mock_video.isOpened.return_value = True
+        mock_video_capture.return_value = mock_video
+        mock_input.return_value = ""
+        mock_wait_key.return_value = ord('q')
+
+        # Act
+        with patch.object(Recognition, 'split_channels'), \
+             patch.object(Recognition, 'compare_faces'), \
+             patch.object(Recognition, 'show_video'):
+            rec = Recognition()
+            rec.run()
+
+        # Assert - input was called for "Press Enter to continue"
+        mock_input.assert_called()
+
+    @patch('operations.f_recognition.cv2.destroyAllWindows')
+    @patch('operations.f_recognition.cv2.waitKey')
+    @patch('operations.f_recognition.cv2.VideoCapture')
+    @patch('base.video.Faces.load_from_api')
+    def test_run_should_handle_keyboard_interrupt(
+        self, mock_load_api, mock_video_capture, mock_wait_key, mock_destroy
+    ):
+        # Arrange - non-empty faces to skip input, waitKey raises to simulate Ctrl+C
+        mock_load_api.return_value = ([np.random.rand(128).astype(np.float64)], ["Test"])
+        mock_video = MagicMock()
+        mock_video.isOpened.return_value = True
+        mock_video_capture.return_value = mock_video
+        mock_wait_key.side_effect = KeyboardInterrupt()
+
+        # Act
+        with patch.object(Recognition, 'split_channels'):
+            rec = Recognition()
+            rec.run()  # Should not raise
+
+        mock_destroy.assert_called()

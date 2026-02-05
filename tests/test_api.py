@@ -110,6 +110,63 @@ class TestAPIRequestCheckUserExists:
         # Assert
         assert result is None
 
+    def test_should_return_user_when_dict_has_id_directly(self):
+        # Arrange - data dict with id but no results list (line 37)
+        api = APIRequest(endpoint="core/user/")
+        mock_response = Mock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {"id": 1, "username": "joao"}
+        api.request = Mock()
+        api.request.get.return_value = mock_response
+
+        # Act
+        result = api.check_user_exists("joao")
+
+        # Assert
+        assert result == {"id": 1, "username": "joao"}
+
+    def test_should_return_user_when_dict_username_matches(self):
+        # Arrange - data dict with username match, no id (line 37)
+        api = APIRequest(endpoint="core/user/")
+        mock_response = Mock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {"username": "joao"}
+        api.request = Mock()
+        api.request.get.return_value = mock_response
+
+        # Act
+        result = api.check_user_exists("joao")
+
+        # Assert
+        assert result == {"username": "joao"}
+
+    def test_should_return_none_when_request_exception(self):
+        # Arrange
+        api = APIRequest(endpoint="core/user/")
+        api.request = Mock()
+        api.request.get.side_effect = requests.exceptions.RequestException("Error")
+
+        # Act
+        result = api.check_user_exists("joao")
+
+        # Assert
+        assert result is None
+
+    def test_should_return_none_when_json_raises_keyerror(self):
+        # Arrange - response.json() or data access raises KeyError/TypeError
+        api = APIRequest(endpoint="core/user/")
+        mock_response = Mock()
+        mock_response.status_code = 200
+        mock_response.json.side_effect = KeyError("key")
+        api.request = Mock()
+        api.request.get.return_value = mock_response
+
+        # Act
+        result = api.check_user_exists("joao")
+
+        # Assert
+        assert result is None
+
 
 class TestAPIRequestPostOrPatch:
     """Tests for post_or_patch_request method."""
@@ -168,7 +225,7 @@ class TestAPIRequestPostOrPatch:
         # Assert
         assert result is False
 
-    def test_deve_retornar_false_quando_timeout(self):
+    def test_should_return_false_when_post_timeout(self):
         # Arrange
         api = APIRequest(endpoint="core/user/")
         api.check_user_exists = Mock(return_value=None)
@@ -196,6 +253,48 @@ class TestAPIRequestPostOrPatch:
         # Assert
         assert result is False
         mock_check.assert_not_called()
+
+    def test_should_return_false_when_existing_user_has_no_id(self):
+        # Arrange - existing_user exists but has no 'id' key (lines 71-72)
+        api = APIRequest(endpoint="core/user/")
+        api.check_user_exists = Mock(return_value={"username": "joao"})  # no id
+        payload = {"username": "joao"}
+
+        # Act
+        result = api.post_or_patch_request(payload=payload, username="joao")
+
+        # Assert
+        assert result is False
+
+    def test_should_return_false_when_patch_connection_error(self):
+        # Arrange
+        api = APIRequest(endpoint="core/user/")
+        api.check_user_exists = Mock(return_value={"id": 1, "username": "joao"})
+        api.request = Mock()
+        api.request.patch.side_effect = requests.exceptions.ConnectionError("Error")
+
+        payload = {"username": "joao"}
+
+        # Act
+        result = api.post_or_patch_request(payload=payload, username="joao")
+
+        # Assert
+        assert result is False
+
+    def test_should_return_false_when_post_request_exception(self):
+        # Arrange
+        api = APIRequest(endpoint="core/user/")
+        api.check_user_exists = Mock(return_value=None)
+        api.request = Mock()
+        api.request.post.side_effect = requests.exceptions.RequestException("Error")
+
+        payload = {"username": "joao"}
+
+        # Act
+        result = api.post_or_patch_request(payload=payload, username="joao")
+
+        # Assert
+        assert result is False
 
 
 class TestAPIRequestGetRequest:
@@ -243,6 +342,30 @@ class TestAPIRequestGetRequest:
         # Assert
         assert result is False
 
+    def test_should_return_false_when_connection_error(self):
+        # Arrange
+        api = APIRequest(endpoint="core/user/")
+        api.request = Mock()
+        api.request.get.side_effect = requests.exceptions.ConnectionError("Error")
+
+        # Act
+        result = api.get_request()
+
+        # Assert
+        assert result is False
+
+    def test_should_return_false_when_request_exception(self):
+        # Arrange
+        api = APIRequest(endpoint="core/user/")
+        api.request = Mock()
+        api.request.get.side_effect = requests.exceptions.RequestException("Error")
+
+        # Act
+        result = api.get_request()
+
+        # Assert
+        assert result is False
+
 
 class TestAPIRequestGetUsersWithFaces:
     """Tests for get_users_with_faces method."""
@@ -279,6 +402,17 @@ class TestAPIRequestGetUsersWithFaces:
 
         # Assert
         assert result == [{"id": 1}, {"id": 2}]
+
+    def test_should_return_empty_list_when_dict_has_no_results_key(self):
+        # Arrange - dict without "results" key (line 147)
+        api = APIRequest(endpoint="core/user/")
+        api.get_request = Mock(return_value={"count": 0})
+
+        # Act
+        result = api.get_users_with_faces()
+
+        # Assert
+        assert result == []
 
 
 class TestAPIRequestSerializeEncoding:

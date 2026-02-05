@@ -166,6 +166,52 @@ class TestVideoSplitChannels:
 
     @patch('base.video.cv2.VideoCapture')
     @patch('base.video.Faces.load_from_api')
+    def test_should_convert_bgra_to_bgr_when_frame_has_4_channels(
+        self, mock_load_from_api, mock_video_capture
+    ):
+        # Arrange - BGRA frame (4 channels) to trigger lines 31-33
+        bgra_frame = np.random.randint(0, 255, (480, 640, 4), dtype=np.uint8)
+        mock_load_from_api.return_value = ([], [])
+        mock_video = MagicMock()
+        mock_video.isOpened.return_value = True
+        mock_video.read.return_value = (True, bgra_frame.copy())
+        mock_video_capture.return_value = mock_video
+
+        video = Video()
+
+        with patch('base.video.face_recognition.face_locations') as mock_locations, \
+             patch('base.video.face_recognition.face_encodings') as mock_encodings:
+            mock_locations.return_value = []
+            mock_encodings.return_value = []
+
+            # Act - real cv2.cvtColor handles BGRA2BGR
+            video.split_channels()
+
+            # Assert - frame should now be 3 channels (BGR) after conversion
+            assert video.frame is not None
+            assert video.frame.shape[2] == 3
+
+    @patch('base.video.cv2.VideoCapture')
+    @patch('base.video.Faces.load_from_api')
+    def test_show_video_should_call_imshow(self, mock_load_from_api, mock_video_capture, sample_frame):
+        # Arrange
+        mock_load_from_api.return_value = ([], [])
+        mock_video = MagicMock()
+        mock_video.isOpened.return_value = True
+        mock_video_capture.return_value = mock_video
+
+        video = Video()
+        video.frame = sample_frame
+
+        # Act
+        with patch('base.video.cv2.imshow') as mock_imshow:
+            video.show_video("Test Window")
+
+            # Assert
+            mock_imshow.assert_called_once_with("Test Window", sample_frame)
+
+    @patch('base.video.cv2.VideoCapture')
+    @patch('base.video.Faces.load_from_api')
     def test_should_set_ret_false_when_read_fails(
         self, mock_load_from_api, mock_video_capture
     ):

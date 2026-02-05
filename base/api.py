@@ -1,0 +1,153 @@
+from utils import defaults_vars as dv
+
+import requests
+import numpy as np
+
+
+class APIRequest:
+    def __init__(self, endpoint=None, params=None):
+        self.base_endpoint = dv.API + endpoint if endpoint else dv.API
+        self.endpoint = self.base_endpoint
+        if params:
+            self.endpoint = f"{self.base_endpoint}?{params}"
+        self.request = requests
+
+    def clear_params(self):
+        """ Removes query string parameters from the endpoint. """
+        self.endpoint = self.base_endpoint
+
+    def check_user_exists(self, username: str):
+        """ Checks if a user already exists in the API by username. """
+        try:
+            # Monta endpoint com parâmetro de busca
+            search_endpoint = f"{self.base_endpoint}?username={username}"
+            response = self.request.get(
+                search_endpoint,
+                headers=dv.GET_HEADERS,
+                timeout=10
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                if isinstance(data, dict):
+                    results = data.get('results', [])
+                    if results and len(results) > 0:
+                        return results[0]
+                    if data.get('id') or data.get('username') == username:
+                        return data
+                elif isinstance(data, list) and len(data) > 0:
+                    return data[0]
+                    
+            return None
+            
+        except requests.exceptions.Timeout:
+            print("Erro: Timeout ao verificar usuário na API.")
+            return None
+        except requests.exceptions.ConnectionError:
+            print("Erro: Não foi possível conectar à API para verificar usuário.")
+            return None
+        except requests.exceptions.RequestException as e:
+            print(f"Erro ao verificar usuário: {e}")
+            return None
+        except (KeyError, IndexError, TypeError) as e:
+            print(f"Erro ao processar resposta da API: {e}")
+            return None
+
+    def post_or_patch_request(self, payload: dict, username: str):
+        """ Checks if the user exists and posts or updates as needed """
+        if username is None:
+            username = payload.get('username')
+
+        if not username:
+            print("Erro: Username é necessário para verificar existência do usuário.")
+            return False
+
+        existing_user = self.check_user_exists(username)
+
+        try:
+            if existing_user:
+                user_id = existing_user.get('id')
+                if not user_id:
+                    print("Erro: ID do usuário não encontrado na resposta da API.")
+                    return False
+                
+                patch_endpoint = f"{self.base_endpoint}{user_id}/"
+                response = self.request.patch(
+                    patch_endpoint,
+                    headers=dv.PATCH_HEADERS,
+                    json=payload,
+                    timeout=10,
+                )
+            else:
+                response = self.request.post(
+                    self.base_endpoint, 
+                    headers=dv.POST_HEADERS,
+                    json=payload,
+                    timeout=10,
+                )
+                print(response.json())
+            if response.status_code == 201:
+                print(f"Sucesso! Usuário '{username}' criado com sucesso.")
+                print("Resposta da API:", response.json())
+                return True
+            elif response.status_code == 200:
+                print(f"Sucesso! Usuário '{username}' processado.")
+                print("Resposta da API:", response.json())
+                return True
+            else:
+                print(f"Falha ao criar usuário. Código de status: {response.status_code}")
+                print("Corpo da resposta:", response.text)
+                return False
+
+        except requests.exceptions.Timeout:
+            print("Erro: Timeout ao conectar à API. Verifique se a API está rodando.")
+            return False
+        except requests.exceptions.ConnectionError:
+            print("Erro: Não foi possível conectar à API. Verifique se a API está rodando em", dv.API)
+            return False
+        except requests.exceptions.RequestException as e:
+            print(f"Ocorreu um erro ao conectar à API: {e}")
+            return False
+
+    def get_request(self):
+        """ Send a GET request to API """
+        try:
+            response = self.request.get(
+                self.endpoint,
+                headers=dv.GET_HEADERS,
+                timeout=10
+            )
+            
+            if response.status_code == 200:
+                return response.json()
+            else:
+                return f"Erro na requisição GET. Código de status: {response.status_code}"
+                
+        except requests.exceptions.Timeout:
+            print("Erro: Timeout ao conectar à API. Verifique se a API está rodando.")
+            return False
+        except requests.exceptions.ConnectionError:
+            print("Erro: Não foi possível conectar à API. Verifique se a API está rodando em", dv.API)
+            return False
+        except requests.exceptions.RequestException as e:
+            print(f"Ocorreu um erro ao conectar à API: {e}")
+            return False
+
+    def get_users_with_faces(self):
+        """ Search the API for all users who have face_encodings (registered for recognition). """
+        self.clear_params()
+        self.endpoint = f"{self.base_endpoint}?has_face_encodings=true"
+        data = self.get_request()
+        if data is False:
+            return []
+        if isinstance(data, dict) and "results" in data:
+            return data.get("results", [])
+        if isinstance(data, list):
+            return data
+        return []
+
+    @staticmethod
+    def serialize_encoding(encoding):
+        if isinstance(encoding, np.ndarray):
+            return encoding.tolist()
+        return encoding

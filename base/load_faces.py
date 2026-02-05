@@ -1,29 +1,30 @@
 import os
 import face_recognition
+import numpy as np
 
+from base.api import APIRequest
 from utils import defaults_vars as dv
+
 
 class Faces:
     @staticmethod
-    def load():
-        print("Carregando faces conhecidas...")
+    def load_from_api():
+        """Loads the known faces from the API (users with face_encodings in the bank)."""
+        print("Carregando faces conhecidas da API...")
         known_faces = []
         known_names = []
-        for name in os.listdir(dv.KNOWN_FACES_DIR):
-            person_dir = os.path.join(dv.KNOWN_FACES_DIR, name)
-            if not os.path.isdir(person_dir):
-                continue
-
-            for filename in os.listdir(person_dir):
-                filepath = os.path.join(person_dir, filename)
-                image = face_recognition.load_image_file(filepath)
-                encodings = face_recognition.face_encodings(image)
-
-                if len(encodings) == 0:
-                    print(f"-> Aviso: nenhuma face encontrada em {filepath}")
-                    continue
-
-                known_faces.append(encodings[0])
-                known_names.append(name)
-        print(f"Faces carregadas: {len(known_faces)}")
+        try:
+            api = APIRequest(endpoint="core/user/")
+            users = api.get_users_with_faces()
+            for user in users:
+                enc = user.get("face_encodings")
+                name = user.get("username") or user.get("name") or "Sem nome"
+                if enc and len(enc) == 128:
+                    known_faces.append(np.array(enc, dtype=np.float64))
+                    known_names.append(str(name))
+                else:
+                    print(f" Aviso: usuário '{name}' sem encoding válido (128 valores), ignorado.")
+            print(f"Total de faces carregadas da API: {len(known_faces)}")
+        except Exception as e:
+            print(f"Erro ao carregar faces da API: {e}")
         return known_faces, known_names

@@ -114,12 +114,53 @@ class Registration(Video):
 
             if success:
                 print("Dados salvos no banco de dados com sucesso!")
+                # Busca o user criado/atualizado para obter o ID
+                created_user = api_client.get_user_by_username(str(user))
+                if created_user:
+                    self._register_employee(api_client, created_user.get('id'), str(user))
+                else:
+                    print("Aviso: Não foi possível buscar o usuário criado. Cadastre o funcionário manualmente no sistema web.")
             else:
                 print("Aviso: Dados não foram salvos na API, mas a imagem foi salva localmente.")
                 
         except Exception as e:
             print(f"Erro ao salvar no banco de dados: {e}")
             print("A imagem foi salva localmente, mas não foi possível enviar à API.")
+
+    def _register_employee(self, api_client: APIRequest, user_id: int, username: str):
+        """Selects an enterprise and creates the Employee record for the given user."""
+        print("\n--- Cadastro de Funcionário ---")
+        enterprises = api_client.get_enterprises()
+
+        if not enterprises:
+            print("Aviso: Nenhuma empresa encontrada na API. Cadastre o funcionário manualmente no sistema web.")
+            return
+
+        print("Empresas disponíveis:")
+        for idx, ent in enumerate(enterprises, start=1):
+            print(f"  {idx} - {ent.get('name', 'Sem nome')} (id={ent.get('id')})")
+
+        while True:
+            choice = input(f"Escolha a empresa [1-{len(enterprises)}]: ").strip()
+            if choice.isdigit() and 1 <= int(choice) <= len(enterprises):
+                selected = enterprises[int(choice) - 1]
+                break
+            print(f"Opção inválida. Digite um número entre 1 e {len(enterprises)}.")
+
+        enrollment = input("Matrícula do funcionário (opcional, pressione Enter para pular): ").strip() or None
+
+        created = api_client.create_employee(
+            user_id=user_id,
+            enterprise_id=selected.get('id'),
+            enrollment=enrollment,
+        )
+
+        if created:
+            print(f"Funcionário '{username}' cadastrado na empresa '{selected.get('name')}' com sucesso!")
+            print("Agora o ponto pode ser registrado ao reconhecer o rosto.")
+        else:
+            print("Aviso: Funcionário não foi criado. Cadastre manualmente no sistema web antes de registrar o ponto.")
+
 
     def run(self):
         print("=" * 50)

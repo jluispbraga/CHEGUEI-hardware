@@ -146,8 +146,129 @@ class APIRequest:
             return data
         return []
 
+    def get_enterprises(self) -> list:
+        """Returns the list of enterprises registered in the API."""
+        try:
+            endpoint = f"{dv.API}registration/enterprise/"
+            response = self.request.get(
+                endpoint,
+                headers=dv.GET_HEADERS,
+                timeout=10,
+            )
+            if response.status_code == 200:
+                data = response.json()
+                if isinstance(data, dict) and "results" in data:
+                    return data.get("results", [])
+                if isinstance(data, list):
+                    return data
+            print(f"Erro ao buscar empresas. Status: {response.status_code} - {response.text}")
+            return []
+        except requests.exceptions.Timeout:
+            print("Erro: Timeout ao buscar empresas.")
+            return []
+        except requests.exceptions.ConnectionError:
+            print(f"Erro: Sem conexão com a API em {dv.API}")
+            return []
+        except requests.exceptions.RequestException as e:
+            print(f"Erro ao buscar empresas: {e}")
+            return []
+
+    def get_user_by_username(self, username: str) -> dict | None:
+        """Returns the user dict for the given username, or None if not found."""
+        try:
+            endpoint = f"{dv.API}core/user/?username={username}"
+            response = self.request.get(
+                endpoint,
+                headers=dv.GET_HEADERS,
+                timeout=10,
+            )
+            if response.status_code == 200:
+                data = response.json()
+                results = data.get("results", []) if isinstance(data, dict) else data
+                if results:
+                    return results[0]
+            return None
+        except requests.exceptions.RequestException as e:
+            print(f"Erro ao buscar usuário: {e}")
+            return None
+
+    def create_employee(self, user_id: int, enterprise_id: int, enrollment: str = None) -> bool:
+        """
+        Creates an Employee record linking the given user_id to enterprise_id.
+        Returns True on success, False otherwise.
+        """
+        try:
+            endpoint = f"{dv.API}registration/employee/"
+            payload = {
+                "user": user_id,
+                "enterprise": enterprise_id,
+                "active": True,
+            }
+            if enrollment:
+                payload["enrollment"] = enrollment
+
+            # Verifica se já existe Employee para esse user
+            check_endpoint = f"{endpoint}?user_id={user_id}"
+            check_resp = self.request.get(check_endpoint, headers=dv.GET_HEADERS, timeout=10)
+            if check_resp.status_code == 200:
+                existing = check_resp.json()
+                results = existing.get("results", []) if isinstance(existing, dict) else existing
+                if results:
+                    print(f"Funcionário já cadastrado para este usuário (id={results[0].get('id')}).")
+                    return True
+
+            response = self.request.post(
+                endpoint,
+                headers=dv.POST_HEADERS,
+                json=payload,
+                timeout=10,
+            )
+            if response.status_code in (200, 201):
+                print(f"Funcionário criado com sucesso! id={response.json().get('id')}")
+                return True
+            print(f"Erro ao criar funcionário. Status: {response.status_code} - {response.text}")
+            return False
+        except requests.exceptions.Timeout:
+            print("Erro: Timeout ao criar funcionário.")
+            return False
+        except requests.exceptions.ConnectionError:
+            print(f"Erro: Sem conexão com a API em {dv.API}")
+            return False
+        except requests.exceptions.RequestException as e:
+            print(f"Erro ao criar funcionário: {e}")
+            return False
+
+    def register_beat(self, username: str):
+        """
+        Registers a clock-in or clock-out beat for the given username.
+        Calls POST /api/beat/journey_record/beat/ with {"username": username}.
+        Returns a dict with keys 'beat_type' ('in' or 'out') and 'record', or None on failure.
+        """
+        try:
+            endpoint = f"{dv.API}beat/journey_record/beat/"
+            response = self.request.post(
+                endpoint,
+                headers=dv.POST_HEADERS,
+                json={"username": username},
+                timeout=10,
+            )
+            if response.status_code in (200, 201):
+                return response.json()
+            print(f"Erro ao registrar ponto para '{username}'. Status: {response.status_code} - {response.text}")
+            return None
+        except requests.exceptions.Timeout:
+            print("Erro: Timeout ao registrar ponto.")
+            return None
+        except requests.exceptions.ConnectionError:
+            print(f"Erro: Sem conexão com a API em {dv.API}")
+            return None
+        except requests.exceptions.RequestException as e:
+            print(f"Erro ao registrar ponto: {e}")
+            return None
+
     @staticmethod
     def serialize_encoding(encoding):
         if isinstance(encoding, np.ndarray):
             return encoding.tolist()
         return encoding
+

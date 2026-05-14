@@ -4,6 +4,9 @@ TOLERANCE = 0.6
 FRAME_THICKNESS = 2
 FONT_THICKNESS = 2
 
+# Cooldown local (segundos) entre dois registros de ponto para o mesmo usuário
+BEAT_COOLDOWN_SECONDS = 10
+
 # Boleans
 process_this_frame = True
 

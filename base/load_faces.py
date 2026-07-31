@@ -17,6 +17,7 @@ class Faces:
             api = APIRequest(endpoint="core/user/")
             users = api.get_users_with_faces()
             for user in users:
+            try:
                 enc = user.get("face_encodings")
                 name = user.get("username") or user.get("name") or "Sem nome"
                 if enc and len(enc) == 128:

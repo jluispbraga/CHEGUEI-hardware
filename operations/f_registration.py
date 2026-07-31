@@ -175,9 +175,9 @@ class Registration(Video):
         
         try:
             while True:
-                key = cv2.waitKey(1) & 0xFF
-
                 self.split_channels()
+                self.show_video('Registro de face')
+                key = cv2.waitKey(1) & 0xFF
                 
                 if key == ord('s'):
                     self.register_faces()

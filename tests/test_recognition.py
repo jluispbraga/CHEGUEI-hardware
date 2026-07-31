@@ -12,7 +12,7 @@ class TestRecognition:
     """Tests for the Recognition class."""
     
     def test_compare_faces_should_not_raise_when_no_encodings(self):
-        with patch('operations.f_recognition.Video.__init__', lambda x: None):
+        with patch('operations.f_recognition.Video.__init__', lambda *a, **kw: None):
             recognition = Recognition()
             recognition.face_encodings = []
             recognition.face_locations = []
@@ -21,7 +21,7 @@ class TestRecognition:
             recognition.compare_faces()
     
     def test_compare_faces_should_draw_no_faces_registered_when_no_known_faces(self):
-        with patch('operations.f_recognition.Video.__init__', lambda x: None):
+        with patch('operations.f_recognition.Video.__init__', lambda *a, **kw: None):
             recognition = Recognition()
             recognition.face_encodings = [np.random.rand(128).astype(np.float64)]
             recognition.face_locations = [(10, 20, 30, 40)]
@@ -46,7 +46,7 @@ class TestRecognition:
         # Simulate low distance (match)
         mock_distance.return_value = np.array([0.3])  # Less than TOLERANCE (0.6)
         
-        with patch('operations.f_recognition.Video.__init__', lambda x: None):
+        with patch('operations.f_recognition.Video.__init__', lambda *a, **kw: None):
             recognition = Recognition()
             recognition.face_encodings = [detected_encoding]
             recognition.face_locations = [(10, 20, 30, 40)]
@@ -70,7 +70,7 @@ class TestRecognition:
         # Simulate high distance (no match)
         mock_distance.return_value = np.array([0.8])  # Greater than TOLERANCE (0.6)
         
-        with patch('operations.f_recognition.Video.__init__', lambda x: None):
+        with patch('operations.f_recognition.Video.__init__', lambda *a, **kw: None):
             recognition = Recognition()
             recognition.face_encodings = [detected_encoding]
             recognition.face_locations = [(10, 20, 30, 40)]
@@ -95,7 +95,7 @@ class TestRecognition:
         # Simulate second face is closer
         mock_distance.return_value = np.array([0.7, 0.4])  # Second is better match
         
-        with patch('operations.f_recognition.Video.__init__', lambda x: None):
+        with patch('operations.f_recognition.Video.__init__', lambda *a, **kw: None):
             recognition = Recognition()
             recognition.face_encodings = [detected_encoding]
             recognition.face_locations = [(10, 20, 30, 40)]
@@ -113,7 +113,7 @@ class TestRecognition:
     def test_compare_faces_should_draw_error_when_exception_occurs(self, mock_distance):
         mock_distance.side_effect = Exception("Erro na comparação")
         
-        with patch('operations.f_recognition.Video.__init__', lambda x: None):
+        with patch('operations.f_recognition.Video.__init__', lambda *a, **kw: None):
             recognition = Recognition()
             recognition.face_encodings = [np.random.rand(128).astype(np.float64)]
             recognition.face_locations = [(10, 20, 30, 40)]
@@ -139,7 +139,7 @@ class TestRecognition:
             np.array([0.8])   # Second face - no match
         ]
         
-        with patch('operations.f_recognition.Video.__init__', lambda x: None):
+        with patch('operations.f_recognition.Video.__init__', lambda *a, **kw: None):
             recognition = Recognition()
             recognition.face_encodings = [detected_encoding1, detected_encoding2]
             recognition.face_locations = [(10, 20, 30, 40), (50, 60, 70, 80)]
@@ -157,7 +157,7 @@ class TestRecognition:
         # Arrange - empty distances array (lines 33-34)
         mock_distance.return_value = np.array([])
         
-        with patch('operations.f_recognition.Video.__init__', lambda x: None):
+        with patch('operations.f_recognition.Video.__init__', lambda *a, **kw: None):
             recognition = Recognition()
             recognition.face_encodings = [np.random.rand(128).astype(np.float64)]
             recognition.face_locations = [(10, 20, 30, 40)]

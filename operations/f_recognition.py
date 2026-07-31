@@ -100,6 +100,9 @@ class Recognition(Video):
 
     def draw_boxes(self, text, f_location, color=(0, 255, 0)):
         """Draws a bounding box and label; color can be overridden."""
+        if getattr(self, 'frame', None) is None:
+            return
+
         top, right, bottom, left = f_location
         top *= 4
         right *= 4

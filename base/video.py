@@ -24,6 +24,8 @@ class Video:
         self.ret, self.frame = self.video.read()
         
         if not self.ret or self.frame is None:
+            self.face_locations = []
+            self.face_encodings = []
             print("Aviso: Não foi possível ler o frame da câmera.")
             return
 
@@ -51,6 +53,8 @@ class Video:
         return face_recognition.face_encodings(rgb_small, face_locations)
 
     def draw_boxes(self, text, f_location):
+        if getattr(self, 'frame', None) is None:
+            return
         top, right, bottom, left = f_location
         top *= 4
         right *= 4
@@ -66,7 +70,8 @@ class Video:
             dv.FONT_THICKNESS)
 
     def show_video(self, name):
-        cv2.imshow(name, self.frame)
+        if getattr(self, 'frame', None) is not None:
+            cv2.imshow(name, self.frame)
 
     def release(self):
         """ Releases the camera features and closes the windows. """

@@ -85,7 +85,10 @@ class APIRequest:
                     json=payload,
                     timeout=10,
                 )
-                print(response.json())
+                try:
+            print(response.json())
+        except Exception:
+            print(response.text)
             if response.status_code == 201:
                 print(f"Sucesso! Usuário '{username}' criado com sucesso.")
                 print("Resposta da API:", response.json())

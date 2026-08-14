@@ -134,6 +134,29 @@ class TestVideoDrawBoxes:
             mock_rect.assert_called_once()
             mock_text.assert_called_once()
 
+    @patch('base.video.cv2.VideoCapture')
+    @patch('base.video.Faces.load_from_api')
+    def test_draw_boxes_should_do_nothing_when_frame_is_none(
+        self, mock_load_from_api, mock_video_capture
+    ):
+        # Arrange
+        mock_load_from_api.return_value = ([], [])
+        mock_video = MagicMock()
+        mock_video.isOpened.return_value = True
+        mock_video_capture.return_value = mock_video
+
+        video = Video()
+        video.frame = None
+
+        # Act
+        with patch('base.video.cv2.rectangle') as mock_rect, \
+             patch('base.video.cv2.putText') as mock_text:
+            video.draw_boxes("Test Person", (25, 75, 75, 25))
+
+            # Assert
+            mock_rect.assert_not_called()
+            mock_text.assert_not_called()
+
 
 class TestVideoSplitChannels:
     """Tests for split_channels method."""
@@ -212,7 +235,28 @@ class TestVideoSplitChannels:
 
     @patch('base.video.cv2.VideoCapture')
     @patch('base.video.Faces.load_from_api')
-    def test_should_set_ret_false_when_read_fails(
+    def test_show_video_should_not_call_imshow_when_frame_is_none(
+        self, mock_load_from_api, mock_video_capture
+    ):
+        # Arrange
+        mock_load_from_api.return_value = ([], [])
+        mock_video = MagicMock()
+        mock_video.isOpened.return_value = True
+        mock_video_capture.return_value = mock_video
+
+        video = Video()
+        video.frame = None
+
+        # Act
+        with patch('base.video.cv2.imshow') as mock_imshow:
+            video.show_video("Test Window")
+
+            # Assert
+            mock_imshow.assert_not_called()
+
+    @patch('base.video.cv2.VideoCapture')
+    @patch('base.video.Faces.load_from_api')
+    def test_should_set_ret_false_and_reset_locations_when_read_fails(
         self, mock_load_from_api, mock_video_capture
     ):
         # Arrange
@@ -223,12 +267,16 @@ class TestVideoSplitChannels:
         mock_video_capture.return_value = mock_video
 
         video = Video()
+        video.face_locations = [(25, 75, 75, 25)]
+        video.face_encodings = [np.random.rand(128)]
 
         # Act
         video.split_channels()
 
         # Assert
         assert video.ret is False
+        assert video.face_locations == []
+        assert video.face_encodings == []
 
 
 class TestVideoRelease:

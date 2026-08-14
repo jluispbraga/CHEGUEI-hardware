@@ -189,9 +189,14 @@ class APIRequest:
             )
             if response.status_code == 200:
                 data = response.json()
-                results = data.get("results", []) if isinstance(data, dict) else data
-                if results:
-                    return results[0]
+                if isinstance(data, dict):
+                    if "results" in data:
+                        results = data.get("results", [])
+                        return results[0] if results else None
+                    if "id" in data or "username" in data:
+                        return data
+                elif isinstance(data, list) and len(data) > 0:
+                    return data[0]
             return None
         except requests.exceptions.RequestException as e:
             print(f"Erro ao buscar usuário: {e}")

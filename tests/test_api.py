@@ -346,7 +346,7 @@ class TestAPIRequestGetRequest:
         # Assert
         assert result == expected_data
 
-    def test_should_return_error_message_when_status_not_200(self):
+    def test_should_return_false_when_status_not_200(self):
         # Arrange
         api = APIRequest(endpoint="core/user/")
         mock_response = Mock()
@@ -358,7 +358,7 @@ class TestAPIRequestGetRequest:
         result = api.get_request()
 
         # Assert
-        assert "500" in result
+        assert result is False
 
     def test_should_return_false_when_timeout(self):
         # Arrange
@@ -476,3 +476,111 @@ class TestAPIRequestSerializeEncoding:
 
         # Assert
         assert result == encoding_str
+
+
+class TestAPIRequestGetUserByUsername:
+    """Tests for get_user_by_username method."""
+
+    def test_should_return_first_user_when_results_in_dict(self):
+        # Arrange
+        api = APIRequest()
+        mock_response = Mock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {
+            "count": 1,
+            "results": [{"id": 1, "username": "joao", "email": "joao@example.com"}],
+        }
+        api.request = Mock()
+        api.request.get.return_value = mock_response
+
+        # Act
+        result = api.get_user_by_username("joao")
+
+        # Assert
+        assert result == {"id": 1, "username": "joao", "email": "joao@example.com"}
+
+    def test_should_return_none_when_results_is_empty_list(self):
+        # Arrange
+        api = APIRequest()
+        mock_response = Mock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {"count": 0, "results": []}
+        api.request = Mock()
+        api.request.get.return_value = mock_response
+
+        # Act
+        result = api.get_user_by_username("inexistente")
+
+        # Assert
+        assert result is None
+
+    def test_should_return_user_dict_when_returned_directly_without_results(self):
+        # Arrange - direct user object: {"id": 1, "username": "joao"}
+        api = APIRequest()
+        mock_response = Mock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {"id": 1, "username": "joao", "email": "joao@example.com"}
+        api.request = Mock()
+        api.request.get.return_value = mock_response
+
+        # Act
+        result = api.get_user_by_username("joao")
+
+        # Assert
+        assert result == {"id": 1, "username": "joao", "email": "joao@example.com"}
+
+    def test_should_return_first_element_when_response_is_list(self):
+        # Arrange
+        api = APIRequest()
+        mock_response = Mock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = [{"id": 1, "username": "joao"}]
+        api.request = Mock()
+        api.request.get.return_value = mock_response
+
+        # Act
+        result = api.get_user_by_username("joao")
+
+        # Assert
+        assert result == {"id": 1, "username": "joao"}
+
+    def test_should_return_none_when_response_is_empty_list(self):
+        # Arrange
+        api = APIRequest()
+        mock_response = Mock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = []
+        api.request = Mock()
+        api.request.get.return_value = mock_response
+
+        # Act
+        result = api.get_user_by_username("joao")
+
+        # Assert
+        assert result is None
+
+    def test_should_return_none_when_status_not_200(self):
+        # Arrange
+        api = APIRequest()
+        mock_response = Mock()
+        mock_response.status_code = 404
+        api.request = Mock()
+        api.request.get.return_value = mock_response
+
+        # Act
+        result = api.get_user_by_username("joao")
+
+        # Assert
+        assert result is None
+
+    def test_should_return_none_when_request_exception(self):
+        # Arrange
+        api = APIRequest()
+        api.request = Mock()
+        api.request.get.side_effect = requests.exceptions.RequestException("Network error")
+
+        # Act
+        result = api.get_user_by_username("joao")
+
+        # Assert
+        assert result is None

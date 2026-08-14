@@ -125,7 +125,8 @@ class APIRequest:
             if response.status_code == 200:
                 return response.json()
             else:
-                return f"Erro na requisição GET. Código de status: {response.status_code}"
+                print(f"Erro na requisição GET. Código de status: {response.status_code}")
+                return False
                 
         except requests.exceptions.Timeout:
             print("Erro: Timeout ao conectar à API. Verifique se a API está rodando.")

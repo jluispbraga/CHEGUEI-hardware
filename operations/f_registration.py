@@ -18,6 +18,8 @@ class Registration(Video):
         invalid_chars = '<>:"/\\|?*'
         for char in invalid_chars:
             person_name = person_name.replace(char, '_')
+        if not person_name.strip('_'):
+            person_name = 'usuario_desconhecido'
         
         person_dir = os.path.join(dv.KNOWN_FACES_DIR, person_name)
         
@@ -57,7 +59,7 @@ class Registration(Video):
             
             success = cv2.imwrite(img_dir, self.frame)
             if not success:
-                print(f"Erro: Não foi possível salvar a imagem em {img_dir}")
+                print(f"Erro: não foi possível salvar a imagem em {img_dir}")
                 return None
             
             print(f"Foto salva em: {img_dir}")

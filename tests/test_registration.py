@@ -41,7 +41,7 @@ class TestRegistration:
 
     def test_pre_process_image_should_remove_invalid_characters(self, temp_known_faces_dir):
         with patch("operations.f_registration.dv.KNOWN_FACES_DIR", temp_known_faces_dir):
-            img_filename, person_dir = f_registration.Registration.pre_process_image("João<>Silva|Test")
+            img_filename, _person_dir = f_registration.Registration.pre_process_image("João<>Silva|Test")
 
             assert "<" not in img_filename
             assert ">" not in img_filename
@@ -50,7 +50,7 @@ class TestRegistration:
 
     def test_pre_process_image_should_normalize_unicode(self, temp_known_faces_dir):
         with patch("operations.f_registration.dv.KNOWN_FACES_DIR", temp_known_faces_dir):
-            img_filename, person_dir = f_registration.Registration.pre_process_image("José María")
+            img_filename, _person_dir = f_registration.Registration.pre_process_image("José María")
 
             # Should remove accents
             assert "é" not in img_filename.lower()

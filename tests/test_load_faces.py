@@ -54,7 +54,7 @@ class TestFacesLoadFromApi:
         mock_api_class.return_value = mock_api
 
         # Act
-        known_faces, known_names = Faces.load_from_api()
+        _known_faces, known_names = Faces.load_from_api()
 
         # Assert
         assert known_names[0] == "Maria Silva"
@@ -68,7 +68,7 @@ class TestFacesLoadFromApi:
         mock_api_class.return_value = mock_api
 
         # Act
-        known_faces, known_names = Faces.load_from_api()
+        _known_faces, known_names = Faces.load_from_api()
 
         # Assert
         assert known_names[0] == "Sem nome"

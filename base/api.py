@@ -200,7 +200,7 @@ class APIRequest:
             print(f"Erro ao buscar usuário: {e}")
             return None
 
-    def create_employee(self, user_id: int, enterprise_id: int, enrollment: str = None) -> bool:
+    def create_employee(self, user_id: int, enterprise_id: int, enrollment: str | None = None) -> bool:
         """
         Creates an Employee record linking the given user_id to enterprise_id.
         Returns True on success, False otherwise.

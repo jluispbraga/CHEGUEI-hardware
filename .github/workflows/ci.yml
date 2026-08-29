@@ -29,8 +29,10 @@ jobs:
       - name: Install Python Dependencies
         run: |
           python -m pip install --upgrade pip
+          pip install "setuptools<81" wheel
           pip install ruff pytest pytest-cov pytest-mock requests numpy pillow opencv-python-headless
-          pip install dlib face-recognition --no-binary :all: || true
+          pip install git+https://github.com/ageitgey/face_recognition_models
+          pip install dlib face-recognition
 
       - name: Run Linter (Ruff)
         run: |

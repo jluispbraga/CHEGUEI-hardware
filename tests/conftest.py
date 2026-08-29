@@ -1,10 +1,11 @@
-import pytest
-import numpy as np
-import cv2
 import os
-import tempfile
 import shutil
-from unittest.mock import Mock, MagicMock, patch
+import tempfile
+from unittest.mock import MagicMock
+
+import cv2
+import numpy as np
+import pytest
 
 
 @pytest.fixture
@@ -44,10 +45,11 @@ def mock_video_capture():
     """OpenCV VideoCapture mock."""
     mock = MagicMock()
     mock.isOpened.return_value = True
-    mock.read.return_value = (True, np.random.randint(0, 255, (480, 640, 3), dtype=np.uint8))
+    mock.read.return_value = (
+        True,
+        np.random.randint(0, 255, (480, 640, 3), dtype=np.uint8),
+    )
     return mock
-
-
 
 
 @pytest.fixture
@@ -55,9 +57,9 @@ def sample_image_file(temp_known_faces_dir):
     """Creates a temporary image file."""
     person_dir = os.path.join(temp_known_faces_dir, "test_person")
     os.makedirs(person_dir, exist_ok=True)
-    
+
     img = np.random.randint(0, 255, (100, 100, 3), dtype=np.uint8)
     img_path = os.path.join(person_dir, "test_img.jpg")
     cv2.imwrite(img_path, img)
-    
+
     return img_path, person_dir

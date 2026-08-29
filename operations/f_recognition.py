@@ -1,20 +1,20 @@
-from utils import defaults_vars as dv
-from base.video import Video
-from base.api import APIRequest
+from datetime import datetime, timedelta
 
 import cv2
 import face_recognition
 import numpy as np
-from datetime import datetime, timedelta
 
+from base.api import APIRequest
+from base.video import Video
+from utils import defaults_vars as dv
 
 BEAT_LABELS = {
-    'in': 'ENTRADA',
-    'out': 'SAIDA',
+    "in": "ENTRADA",
+    "out": "SAIDA",
 }
 BEAT_COLORS = {
-    'in': (0, 200, 0),
-    'out': (0, 100, 255),
+    "in": (0, 200, 0),
+    "out": (0, 100, 255),
 }
 
 
@@ -42,11 +42,11 @@ class Recognition(Video):
         self._last_beat[username] = datetime.now()
 
         if result is None:
-            beat_type = 'error'
-            label = 'ERRO AO REGISTRAR'
+            beat_type = "error"
+            label = "ERRO AO REGISTRAR"
             print(f"[Ponto] Falha ao registrar ponto para '{username}'.")
         else:
-            beat_type = result.get('beat_type', '')
+            beat_type = result.get("beat_type", "")
             label = BEAT_LABELS.get(beat_type, beat_type.upper())
             print(f"[Ponto] {username} → {label}")
 
@@ -100,7 +100,7 @@ class Recognition(Video):
 
     def draw_boxes(self, text, f_location, color=(0, 255, 0)):
         """Draws a bounding box and label; color can be overridden."""
-        if getattr(self, 'frame', None) is None:
+        if getattr(self, "frame", None) is None:
             return
 
         top, right, bottom, left = f_location
@@ -111,8 +111,13 @@ class Recognition(Video):
 
         cv2.rectangle(self.frame, (left, top), (right, bottom), color, dv.FRAME_THICKNESS)
         cv2.putText(
-            self.frame, text, (left, top - 10),
-            cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), dv.FONT_THICKNESS,
+            self.frame,
+            text,
+            (left, top - 10),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.8,
+            (255, 255, 255),
+            dv.FONT_THICKNESS,
         )
 
     def run(self):
@@ -135,7 +140,7 @@ class Recognition(Video):
                 self.compare_faces()
                 self.show_video("Reconhecimento de face - Pressione 'q' para sair")
 
-                if cv2.waitKey(1) & 0xFF == ord('q'):
+                if cv2.waitKey(1) & 0xFF == ord("q"):
                     print("Saindo do modo de reconhecimento...")
                     break
 
@@ -144,6 +149,6 @@ class Recognition(Video):
         except Exception as e:
             print(f"Erro durante execução: {e}")
         finally:
-            if hasattr(self, 'video'):
+            if hasattr(self, "video"):
                 self.video.release()
             cv2.destroyAllWindows()

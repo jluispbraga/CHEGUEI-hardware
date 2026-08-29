@@ -11,16 +11,16 @@ BEAT_COOLDOWN_SECONDS = 10
 process_this_frame = True
 
 # Requests
-API = 'http://127.0.0.1:8000/api/'
+API = "http://127.0.0.1:8000/api/"
 POST_HEADERS = {
-    'Content-Type': 'application/json',
-    'Accept': 'application/json',
+    "Content-Type": "application/json",
+    "Accept": "application/json",
 }
 GET_HEADERS = {
-    'Content-Type': 'application/json',
-    'Accept': 'application/json',
+    "Content-Type": "application/json",
+    "Accept": "application/json",
 }
 PATCH_HEADERS = {
-    'Content-Type': 'application/json',
-    'Accept': 'application/json',
+    "Content-Type": "application/json",
+    "Accept": "application/json",
 }

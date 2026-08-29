@@ -45,7 +45,7 @@ Sistema de reconhecimento facial para uso em hardware embarcado (controle de ace
 A base da API é definida em **`utils/defaults_vars.py`**:
 
 ```python
-API = 'http://127.0.0.1:8000/api/'  # Alterar para o endereço da sua API
+API = "http://127.0.0.1:8000/api/"  # Alterar para o endereço da sua API
 ```
 
 Outras opções no mesmo arquivo: `TOLERANCE` (similaridade facial), `KNOWN_FACES_DIR`, espessura de caixa/fonte no vídeo.
@@ -143,11 +143,11 @@ Definir o endpoint em `utils/defaults_vars.py` (variável `API`) e usar o client
 from base.api import APIRequest
 
 # GET em um usuário
-api_client = APIRequest(endpoint='core/user/1')
+api_client = APIRequest(endpoint="core/user/1")
 data = api_client.get_request()
 
 # Listar usuários com face cadastrada (usado internamente no reconhecimento)
-api_client = APIRequest(endpoint='core/user/')
+api_client = APIRequest(endpoint="core/user/")
 users = api_client.get_users_with_faces()
 ```
 

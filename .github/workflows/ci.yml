@@ -24,12 +24,12 @@ jobs:
       - name: Install System Dependencies (CMake, Dlib & OpenCV dependencies)
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake build-essential libopenblas-dev liblapack-dev libgl1-mesa-glx
+          sudo apt-get install -y cmake build-essential libopenblas-dev liblapack-dev libgl1 libglib2.0-0
 
       - name: Install Python Dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install ruff pytest pytest-cov pytest-mock requests numpy pillow
+          pip install ruff pytest pytest-cov pytest-mock requests numpy pillow opencv-python-headless
           pip install dlib face-recognition --no-binary :all: || true
 
       - name: Run Linter (Ruff)

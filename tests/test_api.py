@@ -2,9 +2,10 @@
 Unit tests for base/api.py.
 Each test validates a single behavior (AAA pattern).
 """
-import pytest
+
+from unittest.mock import Mock
+
 import numpy as np
-from unittest.mock import Mock, patch, MagicMock
 import requests
 
 from base.api import APIRequest
@@ -519,7 +520,11 @@ class TestAPIRequestGetUserByUsername:
         api = APIRequest()
         mock_response = Mock()
         mock_response.status_code = 200
-        mock_response.json.return_value = {"id": 1, "username": "joao", "email": "joao@example.com"}
+        mock_response.json.return_value = {
+            "id": 1,
+            "username": "joao",
+            "email": "joao@example.com",
+        }
         api.request = Mock()
         api.request.get.return_value = mock_response
 

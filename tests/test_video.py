@@ -3,10 +3,11 @@ Unit tests for base/video.py.
 Each test validates a single behavior (AAA pattern).
 Video uses Faces.load_from_api(), not load().
 """
-import pytest
-import numpy as np
-import cv2
+
 from unittest.mock import MagicMock, patch
+
+import numpy as np
+import pytest
 
 from base.video import Video
 
@@ -14,11 +15,9 @@ from base.video import Video
 class TestVideoInit:
     """Tests for Video class initialization."""
 
-    @patch('base.video.cv2.VideoCapture')
-    @patch('base.video.Faces.load_from_api')
-    def test_should_initialize_correctly_when_camera_opens(
-        self, mock_load_from_api, mock_video_capture
-    ):
+    @patch("base.video.cv2.VideoCapture")
+    @patch("base.video.Faces.load_from_api")
+    def test_should_initialize_correctly_when_camera_opens(self, mock_load_from_api, mock_video_capture):
         # Arrange
         mock_load_from_api.return_value = ([], [])
         mock_video = MagicMock()
@@ -36,11 +35,9 @@ class TestVideoInit:
         mock_video_capture.assert_called_once_with(0)
         mock_load_from_api.assert_called_once()
 
-    @patch('base.video.cv2.VideoCapture')
-    @patch('base.video.Faces.load_from_api')
-    def test_should_raise_runtime_error_when_camera_fails_to_open(
-        self, mock_load_from_api, mock_video_capture
-    ):
+    @patch("base.video.cv2.VideoCapture")
+    @patch("base.video.Faces.load_from_api")
+    def test_should_raise_runtime_error_when_camera_fails_to_open(self, mock_load_from_api, mock_video_capture):
         # Arrange
         mock_load_from_api.return_value = ([], [])
         mock_video = MagicMock()
@@ -68,10 +65,8 @@ class TestVideoReduceFrame:
 class TestVideoLoadFaceLocations:
     """Tests for load_face_locations static method."""
 
-    @patch('base.video.face_recognition.face_locations')
-    def test_should_return_face_recognition_locations(
-        self, mock_face_locations, sample_rgb_frame
-    ):
+    @patch("base.video.face_recognition.face_locations")
+    def test_should_return_face_recognition_locations(self, mock_face_locations, sample_rgb_frame):
         # Arrange
         expected_locations = [(50, 150, 150, 50)]
         mock_face_locations.return_value = expected_locations
@@ -87,7 +82,7 @@ class TestVideoLoadFaceLocations:
 class TestVideoLoadFaceEncodings:
     """Tests for load_face_encodings static method."""
 
-    @patch('base.video.face_recognition.face_encodings')
+    @patch("base.video.face_recognition.face_encodings")
     def test_should_return_face_recognition_encodings(
         self, mock_face_encodings, sample_rgb_frame, sample_face_encoding
     ):
@@ -102,19 +97,15 @@ class TestVideoLoadFaceEncodings:
         # Assert
         assert len(result) == 1
         assert np.array_equal(result[0], expected_encodings[0])
-        mock_face_encodings.assert_called_once_with(
-            sample_rgb_frame, face_locations
-        )
+        mock_face_encodings.assert_called_once_with(sample_rgb_frame, face_locations)
 
 
 class TestVideoDrawBoxes:
     """Tests for draw_boxes method."""
 
-    @patch('base.video.cv2.VideoCapture')
-    @patch('base.video.Faces.load_from_api')
-    def test_should_call_rectangle_and_puttext(
-        self, mock_load_from_api, mock_video_capture, sample_frame
-    ):
+    @patch("base.video.cv2.VideoCapture")
+    @patch("base.video.Faces.load_from_api")
+    def test_should_call_rectangle_and_puttext(self, mock_load_from_api, mock_video_capture, sample_frame):
         # Arrange
         mock_load_from_api.return_value = ([], [])
         mock_video = MagicMock()
@@ -126,19 +117,19 @@ class TestVideoDrawBoxes:
         face_location = (25, 75, 75, 25)
 
         # Act
-        with patch('base.video.cv2.rectangle') as mock_rect, \
-             patch('base.video.cv2.putText') as mock_text:
+        with (
+            patch("base.video.cv2.rectangle") as mock_rect,
+            patch("base.video.cv2.putText") as mock_text,
+        ):
             video.draw_boxes("Test Person", face_location)
 
             # Assert
             mock_rect.assert_called_once()
             mock_text.assert_called_once()
 
-    @patch('base.video.cv2.VideoCapture')
-    @patch('base.video.Faces.load_from_api')
-    def test_draw_boxes_should_do_nothing_when_frame_is_none(
-        self, mock_load_from_api, mock_video_capture
-    ):
+    @patch("base.video.cv2.VideoCapture")
+    @patch("base.video.Faces.load_from_api")
+    def test_draw_boxes_should_do_nothing_when_frame_is_none(self, mock_load_from_api, mock_video_capture):
         # Arrange
         mock_load_from_api.return_value = ([], [])
         mock_video = MagicMock()
@@ -149,8 +140,10 @@ class TestVideoDrawBoxes:
         video.frame = None
 
         # Act
-        with patch('base.video.cv2.rectangle') as mock_rect, \
-             patch('base.video.cv2.putText') as mock_text:
+        with (
+            patch("base.video.cv2.rectangle") as mock_rect,
+            patch("base.video.cv2.putText") as mock_text,
+        ):
             video.draw_boxes("Test Person", (25, 75, 75, 25))
 
             # Assert
@@ -161,11 +154,9 @@ class TestVideoDrawBoxes:
 class TestVideoSplitChannels:
     """Tests for split_channels method."""
 
-    @patch('base.video.cv2.VideoCapture')
-    @patch('base.video.Faces.load_from_api')
-    def test_should_process_frame_when_read_succeeds(
-        self, mock_load_from_api, mock_video_capture, sample_frame
-    ):
+    @patch("base.video.cv2.VideoCapture")
+    @patch("base.video.Faces.load_from_api")
+    def test_should_process_frame_when_read_succeeds(self, mock_load_from_api, mock_video_capture, sample_frame):
         # Arrange
         mock_load_from_api.return_value = ([], [])
         mock_video = MagicMock()
@@ -175,8 +166,10 @@ class TestVideoSplitChannels:
 
         video = Video()
 
-        with patch('base.video.face_recognition.face_locations') as mock_locations, \
-             patch('base.video.face_recognition.face_encodings') as mock_encodings:
+        with (
+            patch("base.video.face_recognition.face_locations") as mock_locations,
+            patch("base.video.face_recognition.face_encodings") as mock_encodings,
+        ):
             mock_locations.return_value = []
             mock_encodings.return_value = []
 
@@ -187,11 +180,9 @@ class TestVideoSplitChannels:
             assert video.frame is not None
             assert video.ret is True
 
-    @patch('base.video.cv2.VideoCapture')
-    @patch('base.video.Faces.load_from_api')
-    def test_should_convert_bgra_to_bgr_when_frame_has_4_channels(
-        self, mock_load_from_api, mock_video_capture
-    ):
+    @patch("base.video.cv2.VideoCapture")
+    @patch("base.video.Faces.load_from_api")
+    def test_should_convert_bgra_to_bgr_when_frame_has_4_channels(self, mock_load_from_api, mock_video_capture):
         # Arrange - BGRA frame (4 channels) to trigger lines 31-33
         bgra_frame = np.random.randint(0, 255, (480, 640, 4), dtype=np.uint8)
         mock_load_from_api.return_value = ([], [])
@@ -202,8 +193,10 @@ class TestVideoSplitChannels:
 
         video = Video()
 
-        with patch('base.video.face_recognition.face_locations') as mock_locations, \
-             patch('base.video.face_recognition.face_encodings') as mock_encodings:
+        with (
+            patch("base.video.face_recognition.face_locations") as mock_locations,
+            patch("base.video.face_recognition.face_encodings") as mock_encodings,
+        ):
             mock_locations.return_value = []
             mock_encodings.return_value = []
 
@@ -214,8 +207,8 @@ class TestVideoSplitChannels:
             assert video.frame is not None
             assert video.frame.shape[2] == 3
 
-    @patch('base.video.cv2.VideoCapture')
-    @patch('base.video.Faces.load_from_api')
+    @patch("base.video.cv2.VideoCapture")
+    @patch("base.video.Faces.load_from_api")
     def test_show_video_should_call_imshow(self, mock_load_from_api, mock_video_capture, sample_frame):
         # Arrange
         mock_load_from_api.return_value = ([], [])
@@ -227,17 +220,15 @@ class TestVideoSplitChannels:
         video.frame = sample_frame
 
         # Act
-        with patch('base.video.cv2.imshow') as mock_imshow:
+        with patch("base.video.cv2.imshow") as mock_imshow:
             video.show_video("Test Window")
 
             # Assert
             mock_imshow.assert_called_once_with("Test Window", sample_frame)
 
-    @patch('base.video.cv2.VideoCapture')
-    @patch('base.video.Faces.load_from_api')
-    def test_show_video_should_not_call_imshow_when_frame_is_none(
-        self, mock_load_from_api, mock_video_capture
-    ):
+    @patch("base.video.cv2.VideoCapture")
+    @patch("base.video.Faces.load_from_api")
+    def test_show_video_should_not_call_imshow_when_frame_is_none(self, mock_load_from_api, mock_video_capture):
         # Arrange
         mock_load_from_api.return_value = ([], [])
         mock_video = MagicMock()
@@ -248,17 +239,15 @@ class TestVideoSplitChannels:
         video.frame = None
 
         # Act
-        with patch('base.video.cv2.imshow') as mock_imshow:
+        with patch("base.video.cv2.imshow") as mock_imshow:
             video.show_video("Test Window")
 
             # Assert
             mock_imshow.assert_not_called()
 
-    @patch('base.video.cv2.VideoCapture')
-    @patch('base.video.Faces.load_from_api')
-    def test_should_set_ret_false_and_reset_locations_when_read_fails(
-        self, mock_load_from_api, mock_video_capture
-    ):
+    @patch("base.video.cv2.VideoCapture")
+    @patch("base.video.Faces.load_from_api")
+    def test_should_set_ret_false_and_reset_locations_when_read_fails(self, mock_load_from_api, mock_video_capture):
         # Arrange
         mock_load_from_api.return_value = ([], [])
         mock_video = MagicMock()
@@ -282,12 +271,10 @@ class TestVideoSplitChannels:
 class TestVideoRelease:
     """Tests for release method."""
 
-    @patch('base.video.cv2.VideoCapture')
-    @patch('base.video.Faces.load_from_api')
-    @patch('base.video.cv2.destroyAllWindows')
-    def test_should_release_video_and_destroy_windows(
-        self, mock_destroy, mock_load_from_api, mock_video_capture
-    ):
+    @patch("base.video.cv2.VideoCapture")
+    @patch("base.video.Faces.load_from_api")
+    @patch("base.video.cv2.destroyAllWindows")
+    def test_should_release_video_and_destroy_windows(self, mock_destroy, mock_load_from_api, mock_video_capture):
         # Arrange
         mock_load_from_api.return_value = ([], [])
         mock_video = MagicMock()
@@ -307,12 +294,10 @@ class TestVideoRelease:
 class TestVideoExitContextManager:
     """Tests for __exit__ context manager."""
 
-    @patch('base.video.cv2.VideoCapture')
-    @patch('base.video.Faces.load_from_api')
-    @patch('base.video.cv2.destroyAllWindows')
-    def test_should_call_release_and_return_false(
-        self, mock_destroy, mock_load_from_api, mock_video_capture
-    ):
+    @patch("base.video.cv2.VideoCapture")
+    @patch("base.video.Faces.load_from_api")
+    @patch("base.video.cv2.destroyAllWindows")
+    def test_should_call_release_and_return_false(self, mock_destroy, mock_load_from_api, mock_video_capture):
         # Arrange
         mock_load_from_api.return_value = ([], [])
         mock_video = MagicMock()

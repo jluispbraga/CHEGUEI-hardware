@@ -1,9 +1,6 @@
-import os
-import face_recognition
 import numpy as np
 
 from base.api import APIRequest
-from utils import defaults_vars as dv
 
 
 class Faces:

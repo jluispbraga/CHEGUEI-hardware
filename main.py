@@ -1,20 +1,20 @@
-from operations import f_registration, f_recognition
+from operations import f_recognition, f_registration
 
 
 def main():
     print("=" * 50)
     print("SISTEMA DE RECONHECIMENTO FACIAL - CHEGUEI")
     print("=" * 50)
-    
+
     while True:
         print("\nMenu Principal:")
         print("  1 - Registrar um colaborador")
         print("  2 - Reconhecer (faces cadastradas na API/banco)")
         print("  3 - Sair")
-        
+
         operation = input("\nEscolha uma opção: ").strip()
-        
-        if operation == '1':
+
+        if operation == "1":
             print("\n" + "=" * 50)
             print("REGISTRO DE COLABORADOR")
             print("=" * 50)
@@ -24,7 +24,7 @@ def main():
             except Exception as e:
                 print(f"Erro durante o registro: {e}")
 
-        elif operation == '2':
+        elif operation == "2":
             print("\n" + "=" * 50)
             print("RECONHECIMENTO (FACES DA API/BANCO)")
             print("=" * 50)
@@ -34,7 +34,7 @@ def main():
             except Exception as e:
                 print(f"Erro durante o reconhecimento: {e}")
 
-        elif operation == '3':
+        elif operation == "3":
             print("\nEncerrando sistema...")
             break
         else:

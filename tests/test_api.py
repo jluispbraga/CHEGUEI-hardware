@@ -743,3 +743,19 @@ class TestAPIRequestGetUserByUsername:
 
         # Assert
         assert result is None
+
+
+class TestApiUrlFromEnvironment:
+    """The API address comes from CHEGUEI_API_URL, with a local default."""
+
+    def test_should_use_environment_url_with_single_trailing_slash(self, monkeypatch):
+        monkeypatch.setenv("CHEGUEI_API_URL", "https://api.exemplo.com/api///")
+        try:
+            assert importlib.reload(dv).API == "https://api.exemplo.com/api/"
+        finally:
+            monkeypatch.delenv("CHEGUEI_API_URL")
+            importlib.reload(dv)
+
+    def test_should_default_to_local_api(self, monkeypatch):
+        monkeypatch.delenv("CHEGUEI_API_URL", raising=False)
+        assert importlib.reload(dv).API == "http://127.0.0.1:8000/api/"

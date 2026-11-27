@@ -45,7 +45,9 @@ Sistema de reconhecimento facial para uso em hardware embarcado (controle de ace
 A base da API é definida em **`utils/defaults_vars.py`**:
 
 ```python
-API = "http://127.0.0.1:8000/api/"  # Alterar para o endereço da sua API
+API = os.environ.get(
+    "CHEGUEI_API_URL", "http://127.0.0.1:8000/api"
+)  # defina CHEGUEI_API_URL para o endereço da sua API
 ```
 
 Outras opções no mesmo arquivo: `TOLERANCE` (similaridade facial), `KNOWN_FACES_DIR`, espessura de caixa/fonte no vídeo.
@@ -55,6 +57,7 @@ Credenciais (lidas de variáveis de ambiente — **nunca** coloque os valores no
 | Variável | Uso |
 | --- | --- |
 | `HARDWARE_SERVICE_TOKEN` | Token DRF da conta de serviço do terminal. Enviado como `Authorization: Token <token>` em todos os GET/POST/PATCH (`/core/user/`, `/registration/enterprise/`, `/registration/employee/`). Sem ele a API responde **401**. |
+| `CHEGUEI_API_URL` | Endereço da API (ex.: `https://api.exemplo.com/api`). Padrão: `http://127.0.0.1:8000/api`. |
 | `HARDWARE_API_KEY` | Chave compartilhada enviada como `X-Hardware-Api-Key` no registro de ponto (`/beat/journey_record/beat/`). Deve ser igual a `HARDWARE_API_KEY` da API. |
 
 O registro de ponto **não** envia o token de serviço: a rota é pública e o DRF rejeitaria a batida com 401 caso o token estivesse inválido/revogado.

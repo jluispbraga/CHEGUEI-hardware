@@ -50,6 +50,46 @@ API = "http://127.0.0.1:8000/api/"  # Alterar para o endereço da sua API
 
 Outras opções no mesmo arquivo: `TOLERANCE` (similaridade facial), `KNOWN_FACES_DIR`, espessura de caixa/fonte no vídeo.
 
+Credenciais (lidas de variáveis de ambiente — **nunca** coloque os valores no código):
+
+| Variável | Uso |
+| --- | --- |
+| `HARDWARE_SERVICE_TOKEN` | Token DRF da conta de serviço do terminal. Enviado como `Authorization: Token <token>` em todos os GET/POST/PATCH (`/core/user/`, `/registration/enterprise/`, `/registration/employee/`). Sem ele a API responde **401**. |
+| `HARDWARE_API_KEY` | Chave compartilhada enviada como `X-Hardware-Api-Key` no registro de ponto (`/beat/journey_record/beat/`). Deve ser igual a `HARDWARE_API_KEY` da API. |
+
+O registro de ponto **não** envia o token de serviço: a rota é pública e o DRF rejeitaria a batida com 401 caso o token estivesse inválido/revogado.
+
+#### Criando a conta de serviço e o token (na API `CHEGUEI-api`)
+
+Execute uma vez, no servidor da API, com o ambiente da API ativado:
+
+1. Crie um usuário dedicado ao terminal, sem senha utilizável (não faz login, só autentica por token):
+
+   ```bash
+   python manage.py shell -c "from django.contrib.auth import get_user_model; U = get_user_model(); u, _ = U.objects.get_or_create(username='hardware_terminal'); u.set_unusable_password(); u.save()"
+   ```
+
+2. Gere o token da conta:
+
+   ```bash
+   python manage.py drf_create_token hardware_terminal
+   ```
+
+   Para trocar um token vazado/antigo: `python manage.py drf_create_token -r hardware_terminal`. O token anterior para de funcionar na hora, então atualize os terminais logo em seguida.
+
+3. Defina o token no terminal antes de iniciar o `main.py`:
+
+   ```bash
+   # Windows (PowerShell)
+   $env:HARDWARE_SERVICE_TOKEN = "<token gerado>"
+   $env:HARDWARE_API_KEY = "<mesma chave configurada na API>"
+   # Linux
+   export HARDWARE_SERVICE_TOKEN="<token gerado>"
+   export HARDWARE_API_KEY="<mesma chave configurada na API>"
+   ```
+
+A conta **não** precisa ser `is_staff`: as rotas usadas pelo terminal exigem apenas `IsAuthenticated`. Use uma conta exclusiva por instalação para poder revogar o token sem afetar usuários reais.
+
 ### Passo a passo
 
 1. Clone o repositório e entre na pasta:
@@ -81,7 +121,7 @@ Outras opções no mesmo arquivo: `TOLERANCE` (similaridade facial), `KNOWN_FACE
 
    Se não tiver o `.whl` no projeto, é possível usar um build compatível, por exemplo: [Dlib Windows Python 3.x](https://github.com/z-mahmud22/Dlib_Windows_Python3.x).
 
-5. Ajuste a URL da API em `utils/defaults_vars.py` (variável `API`).
+5. Ajuste a URL da API em `utils/defaults_vars.py` (variável `API`) e defina `HARDWARE_SERVICE_TOKEN` e `HARDWARE_API_KEY` (ver *Credenciais* acima).
 
 6. Execute o sistema:
 

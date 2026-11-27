@@ -1,10 +1,14 @@
 from operations import f_recognition, f_registration
+from utils import defaults_vars as dv
 
 
 def main():
     print("=" * 50)
     print("SISTEMA DE RECONHECIMENTO FACIAL - CHEGUEI")
     print("=" * 50)
+
+    if not dv.HARDWARE_SERVICE_TOKEN:
+        print("Aviso: HARDWARE_SERVICE_TOKEN não definido. A API responderá 401 ao listar/cadastrar usuários.")
 
     while True:
         print("\nMenu Principal:")

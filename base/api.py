@@ -256,7 +256,7 @@ class APIRequest:
             endpoint = f"{dv.API}beat/journey_record/beat/"
             response = self.request.post(
                 endpoint,
-                headers=dv.POST_HEADERS,
+                headers=dv.BEAT_HEADERS,
                 json={"username": username},
                 timeout=10,
             )

@@ -3,6 +3,7 @@ Unit tests for base/api.py.
 Each test validates a single behavior (AAA pattern).
 """
 
+import importlib
 from unittest.mock import Mock
 
 import numpy as np
@@ -477,6 +478,159 @@ class TestAPIRequestSerializeEncoding:
 
         # Assert
         assert result == encoding_str
+
+
+class TestBuildAuthHeaders:
+    """Tests for the service-token headers in utils/defaults_vars.py."""
+
+    def test_should_add_token_authorization_when_token_set(self):
+        # Act
+        headers = dv.build_auth_headers("abc123")
+
+        # Assert
+        assert headers["Authorization"] == "Token abc123"
+        assert headers["Content-Type"] == "application/json"
+
+    def test_should_omit_authorization_when_token_empty(self):
+        # Act
+        headers = dv.build_auth_headers("")
+
+        # Assert
+        assert "Authorization" not in headers
+
+    def test_should_not_mutate_json_headers(self):
+        # Act
+        dv.build_auth_headers("abc123")
+
+        # Assert
+        assert "Authorization" not in dv.JSON_HEADERS
+
+    def test_should_read_token_from_env_on_import(self, monkeypatch):
+        # Arrange
+        monkeypatch.setenv("HARDWARE_SERVICE_TOKEN", "  env-token  ")
+
+        try:
+            # Act
+            reloaded = importlib.reload(dv)
+
+            # Assert
+            assert reloaded.HARDWARE_SERVICE_TOKEN == "env-token"
+            for headers in (reloaded.GET_HEADERS, reloaded.POST_HEADERS, reloaded.PATCH_HEADERS):
+                assert headers["Authorization"] == "Token env-token"
+        finally:
+            monkeypatch.undo()
+            importlib.reload(dv)
+
+    def test_should_keep_beat_headers_without_token(self, monkeypatch):
+        # Arrange - invalid tokens make DRF reject even AllowAny routes
+        monkeypatch.setenv("HARDWARE_SERVICE_TOKEN", "env-token")
+        monkeypatch.setenv("HARDWARE_API_KEY", "device-key")
+
+        try:
+            # Act
+            reloaded = importlib.reload(dv)
+
+            # Assert
+            assert "Authorization" not in reloaded.BEAT_HEADERS
+            assert reloaded.BEAT_HEADERS["X-Hardware-Api-Key"] == "device-key"
+        finally:
+            monkeypatch.undo()
+            importlib.reload(dv)
+
+
+class TestAPIRequestSendsServiceToken:
+    """Ensures every authenticated call uses the token-bearing headers."""
+
+    TOKEN_HEADERS = {"Accept": "application/json", "Authorization": "Token svc"}
+
+    def _api_with_mock(self, monkeypatch, status_code=200, json_value=None):
+        monkeypatch.setattr(dv, "GET_HEADERS", self.TOKEN_HEADERS)
+        monkeypatch.setattr(dv, "POST_HEADERS", self.TOKEN_HEADERS)
+        monkeypatch.setattr(dv, "PATCH_HEADERS", self.TOKEN_HEADERS)
+        api = APIRequest(endpoint="core/user/")
+        mock_response = Mock()
+        mock_response.status_code = status_code
+        mock_response.json.return_value = json_value if json_value is not None else {"results": []}
+        api.request = Mock()
+        api.request.get.return_value = mock_response
+        api.request.post.return_value = mock_response
+        api.request.patch.return_value = mock_response
+        return api
+
+    def test_get_request_sends_token(self, monkeypatch):
+        # Arrange
+        api = self._api_with_mock(monkeypatch)
+
+        # Act
+        api.get_request()
+
+        # Assert
+        assert api.request.get.call_args.kwargs["headers"] == self.TOKEN_HEADERS
+
+    def test_get_enterprises_sends_token(self, monkeypatch):
+        # Arrange
+        api = self._api_with_mock(monkeypatch)
+
+        # Act
+        api.get_enterprises()
+
+        # Assert
+        assert api.request.get.call_args.kwargs["headers"] == self.TOKEN_HEADERS
+
+    def test_get_user_by_username_sends_token(self, monkeypatch):
+        # Arrange
+        api = self._api_with_mock(monkeypatch)
+
+        # Act
+        api.get_user_by_username("joao")
+
+        # Assert
+        assert api.request.get.call_args.kwargs["headers"] == self.TOKEN_HEADERS
+
+    def test_post_user_sends_token(self, monkeypatch):
+        # Arrange
+        api = self._api_with_mock(monkeypatch, status_code=201, json_value={"id": 1})
+        api.check_user_exists = Mock(return_value=None)
+
+        # Act
+        api.post_or_patch_request(payload={"username": "joao"}, username="joao")
+
+        # Assert
+        assert api.request.post.call_args.kwargs["headers"] == self.TOKEN_HEADERS
+
+    def test_patch_user_sends_token(self, monkeypatch):
+        # Arrange
+        api = self._api_with_mock(monkeypatch, json_value={"id": 1})
+        api.check_user_exists = Mock(return_value={"id": 1, "username": "joao"})
+
+        # Act
+        api.post_or_patch_request(payload={"username": "joao"}, username="joao")
+
+        # Assert
+        assert api.request.patch.call_args.kwargs["headers"] == self.TOKEN_HEADERS
+
+    def test_create_employee_sends_token_on_check_and_post(self, monkeypatch):
+        # Arrange
+        api = self._api_with_mock(monkeypatch, status_code=201, json_value={"id": 7})
+        api.request.get.return_value = Mock(status_code=200, json=Mock(return_value={"results": []}))
+
+        # Act
+        result = api.create_employee(user_id=1, enterprise_id=2)
+
+        # Assert
+        assert result is True
+        assert api.request.get.call_args.kwargs["headers"] == self.TOKEN_HEADERS
+        assert api.request.post.call_args.kwargs["headers"] == self.TOKEN_HEADERS
+
+    def test_register_beat_does_not_send_token(self, monkeypatch):
+        # Arrange
+        api = self._api_with_mock(monkeypatch, json_value={"beat_type": "in"})
+
+        # Act
+        api.register_beat("joao")
+
+        # Assert
+        assert "Authorization" not in api.request.post.call_args.kwargs["headers"]
 
 
 class TestAPIRequestGetUserByUsername:

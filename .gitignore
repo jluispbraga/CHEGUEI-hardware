@@ -1,0 +1,7 @@
+.idea
+known_faces
+__pycache__/
+*.py[cod]
+.coverage
+coverage.xml
+.pytest_cache/

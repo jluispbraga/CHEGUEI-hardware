@@ -1,6 +1,7 @@
 import numpy as np
 
 from base.api import APIRequest
+from base.enroll_from_photo import enroll_pending
 
 
 class Faces:
@@ -12,6 +13,10 @@ class Faces:
         known_names = []
         try:
             api = APIRequest(endpoint="core/user/")
+            try:
+                enroll_pending(api)
+            except Exception as e:
+                print(f"Aviso: não foi possível gerar encodings a partir das fotos: {e}")
             users = api.get_users_with_faces()
             for user in users:
                 try:

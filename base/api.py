@@ -139,7 +139,7 @@ class APIRequest:
     def get_users_with_faces(self):
         """Search the API for all users who have face_encodings (registered for recognition)."""
         self.clear_params()
-        self.endpoint = f"{self.base_endpoint}?has_face_encodings=true"
+        self.endpoint = f"{self.base_endpoint}?has_face_encodings=true&limit=500"
         data = self.get_request()
         if data is False:
             return []
@@ -148,6 +148,32 @@ class APIRequest:
         if isinstance(data, list):
             return data
         return []
+
+    def get_users_pending_encoding(self):
+        """Users that have a photo (face_images) but no face_encodings yet (e.g. photo taken in the web panel)."""
+        self.clear_params()
+        self.endpoint = f"{self.base_endpoint}?has_face_encodings=false&limit=500"
+        data = self.get_request()
+        if data is False:
+            return []
+        users = data.get("results", []) if isinstance(data, dict) else data
+        if not isinstance(users, list):
+            return []
+        return [u for u in users if u.get("face_images")]
+
+    def save_encoding(self, user_id, encoding) -> bool:
+        """Stores the face_encodings of an existing user (PATCH)."""
+        try:
+            response = self.request.patch(
+                f"{self.base_endpoint}{user_id}/",
+                headers=dv.PATCH_HEADERS,
+                json={"face_encodings": self.serialize_encoding(encoding)},
+                timeout=10,
+            )
+            return response.status_code == 200
+        except requests.exceptions.RequestException as e:
+            print(f"Erro ao salvar encoding do usuário {user_id}: {e}")
+            return False
 
     def get_enterprises(self) -> list:
         """Returns the list of enterprises registered in the API."""

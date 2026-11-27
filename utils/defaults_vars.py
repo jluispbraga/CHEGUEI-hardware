@@ -13,7 +13,7 @@ BEAT_COOLDOWN_SECONDS = 10
 process_this_frame = True
 
 # Requests
-API = "http://127.0.0.1:8000/api/"
+API = os.environ.get("CHEGUEI_API_URL", "http://127.0.0.1:8000/api").strip().rstrip("/") + "/"
 JSON_HEADERS = {
     "Content-Type": "application/json",
     "Accept": "application/json",
